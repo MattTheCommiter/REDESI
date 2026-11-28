@@ -1,4 +1,4 @@
-# Práctica 2
+# Práctica 3
 *Realizada por Álvaro Íñigo Romillo y Matteo Artuñedo González, del grupo 130_1*
 
 A continuación se mencionarán las funcionalidades desarrolladas y las comprobaciones realizadas:
@@ -6,29 +6,32 @@ A continuación se mencionarán las funcionalidades desarrolladas y las comproba
 ## Normativa de entrega cumplida en su totalidad: Realizado 
 Varias relecturas del enunciado y revisión del archivo subido a Moodle.
     
-## Recibir tramas Ethernet, realizar comprobaciones y llamar correctamente a la función de callback de nivel superior: Realizado 
-Esta funcionalidad se comprueba mediante el uso de todo el codigo de la practica, con los tests descritos posteriormente. El callback de funciones de nivel superior esta implementado en el codigo:
-    -Las funcion para inicializar el entorno ARP guarda en el mapa de ethernet su funcion de 'processARPRequest', la funcion de inicializacion de ethmsg añade en el mapa 
-    su funcion 'process_ethMsg_frame'.
-    -Cada vez que llega un paquete, pcap_loop delega el paquete completo a la funcion 'process_Ethernet_frame' la cual abre la cabecera del mensaje. Despues manda el payload a la funcion de callback configurada para el tipo ethernet del mensaje.
+## Recibir y enviar datagramas UDP sin opciones IP ni fragmentación.
+Para esta prueba, hemos tomado una topología básica de dos hosts (h1 y h2) y hemos enviado un datagrama UDP (cuyo contenido y puerto destino correspondían a una petición DNS) desde h1 a h2. En la imagen "./capturas/1.4.png" se observa que, tras una resolución ARP inicial, el host 1 con ip 10.0.0.1 envía a h2 el mensaje, con los campos de la cabecera UDP correctamente escritos, así como los de la cabecera IP (se ha usado la validación de checksum de Wireshark para verificar su corrección).
 
-## Enviar tramas Ethernet correctamente: Realizado.
-Como se describe en los puntos posteriores, tanto el envio de tramas Ethernet para mensajes broadcast o protocolo ARP (ambos diferenciados en el codigo con su ETHTYPE) funcionan correctamente, se envian entre los hosts de mininet y son captados por wireshark.
+## Enviar datagramas UDP sin opciones y con fragmentación.
+#TODO hacer captura
 
-## Imprimir mensajes sobre el protocolo 0x0AA0: Realizado
-Cuando se introduce el comando 'm "mensaje"' se lanza un mensaje en broadcast que le llegará a todos los usuarios conectados a la misma red local. Se adjunta la captura de pantalla (Imagenes/Imprimir_mensajes.png) para comprobar el correcto funcionamiento del envio de mensajes ethernet, ademas de la impresión de los mismos mostrando fecha, segundos y microsegundos, direccion MAC de origen y el texto enviado.
+## Enviar datagramas UDP sin fragmentación y con opciones IP.
+La captura "./capturas/1.7.png" muestra una prueba en la que h2 envía un datagrama UDP a h1 con opciones. Contrastando con el apartado anterior, se aprecia que el tamaño total es mayor debido a que la cabecera IP ahora ocupa 32 bytes en lugar de ocupar 20. #TODO Repetir la captura con el paquete seleccionado para mostrar la info del paquete.
 
-## Enviar correctamente peticiones ARP: Realizado.
-Las tramas ARP se envían cuando se introducen los comandos "g" o bien "a <IP>". En ambos casos, se llama a la función ARPResolution, que es la que coordina la resolución ARP y compone y envía la ARP request inicial.Se han aportado capturas (/Imagenes/Envio_de_ARP.png e Imagenes/Envio_de_ARP2.png) que demuestran que, tanto en los casos de ARP gratuito como petición ARP a una IP concreta, la request aparece en Wireshark como enviada. En concreto, en las capturas aparecen 3 peticiones realizadas al comenzar el programa, que se corresponden a una petición de ARP gratuita inicial (en el programa, se ejecuta una petición hasta 3 veces en caso de que no se reciba una respuesta, como es el caso de estas pruebas donde h2 no estaba ejecutando el programa), y otras 3 peticiones ejecutadas con el comando introducido.
+# Enviar datagramas UDP con fragmentación y opciones IP.
+Se han realizado dos pruebas para este caso, variando el MTU para cada una. En la captura "./capturas/1.8.png" se muestra el envío desde h2 hasta h1 de un datagrama UDP que tiene como contenido el del archivo "./datagrama.txt"  (que excede los 3000 caracteres). Puesto que el MTU estándar de la interfaz es 1500, nuestro datagrama UDP exige que se fragmente el paquete IP. En la captura apreciamos que el primer paquete tiene offset 0 y el segundo 1464 (1500 - 32 bytes de cabecera con opciones = 1468 -> se trunca a 1464 por trabajar con palabras de 8 bytes). El tercer paquete muestra un mensaje de error porque Wireshark lo interpreta como una resolución DNS aunque realmente no lo sea. #TODO sacar la captura con información de la terminal correcta, pues se muestra el texto correspondiente al envío del datagrama con MTU 658.
 
-## Procesar correctamente peticiones ARP recibidas: Realizado
-Para probar esta funcionalidad, comprobamos que la ARP request aparecía en la captura de Wireshark del host que la recibía e incluimos un mensaje al final del código de ProcessARPRequest para saber que se había procesado la petición. Esta funcionalidad también queda probada al demostrar la corrección del próximo apartado. Las capturas correspondientes a este apartado son Imagenes/Recepcion_de_ARP.png, Imagenes/Recepcion_de_ARP2.png e Imagenes/Recepcion_de_ARP3.png.
+Para la segunda captura, "./capturas/1.9.png", modificamos el MTU de la interfaz a 658 y enviamos el mismo datagrama. Esta vez, se enviaron 5 paquetes IP, con offsets que son múltiplos de 624 (658-32=626 -> 624 múltiplo de 8). De nuevo se ve que los identificadores se mantienen y el texto del primer paquete se imprime en la terminal de h1 (a la izquierda).
 
-## Enviar correctamente respuestas ARP
-La captura mostrada en el apartado anterior demuestra que el host que recibe la ARP request envía la respuesta a dicha petición. La nueva captura (Imagenes/Envio_de_Respuesta_ARP.png) muestra que, efectivamente, el host que había comenzado la resolución ARP en un primer momento recibe la respuesta (aparecen dos respuestas en la captura, la enviada por nuestro programa y la enviada por el sistema operativo).
+## Enviar datagramas UDP fuera de la subred actual.
+En la captura "./capturas/3.png", se muestra cómo se ejecuta el programa desde h1 con una dirección IP que se encuentra fuera de la subred. Por este motivo, el host solicita al default gateway (10.0.0.3) su dirección MAC para enviarleel datagrama y usa su dirección MAC para la cabecera Ethernet del datagrama UDP.
 
-## Procesar correctamente respuestas ARP
-La captura del apartado anterior muestra que el host que envió la petición de ARP procesa la respuesta correctamente e imprime por terminal la dirección MAC del otro host.
+## Enviar y recibir correctamente mensajes ICMP sin opciones IP ni fragmentaciones
+Para esto se han realizado varias pruebas.
 
-## Manejo correcto de la caché ARP
-Para probar esta funcionalidad, hemos ejecutado el programa realizando "a 10.0.0.2" desde h1 dos veces consecutivas. Con Wireshark, hemos podido comprobar que solo se realizaban peticiones ARP la primera vez que se ejecutaba el comando, pues en la segunda se leyó el dato de la caché ARP. Además, hemos impreso la caché ARP para asegurarnos de que el dato estaba guardado correctamente. Todo esto se muestra en la captura Imagenes/Procesamiento_de_Respuesta_ARP.png.
+En la captura "./capturas/2.7.png" se muestra el envío de un mensaje ICMP desde h1 a h2, sin usar opciones. Se ve cómo en Wireshark aparece el request de h1 y acto seguido se muestran dos replies: uno del sistema operativo (con longitud 54 y TTL 64) y otro de nuestro programa (que tiene longitud 60 y TTL=40, igual que el request).
+
+## Enviar y recibir correctamente mensajes ICMP con opciones IP.
+La captura "./capturas/2.7.png" muestra esto mismo añadiendo opciones.
+
+Si esto se hace mediante el comando ping estándar, tal y como se muestra en la captura "./capturas/4.png", se observa que el propio comando muestra que la respuesta está duplicada, de nuevo viendo que nuestro programa devuelve una respuesta con TTL=40.
+
+## Enviar y recibir mensajes ICMP con un tamaño determinado
+#TODO
