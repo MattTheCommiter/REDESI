@@ -342,7 +342,7 @@ def sendIPDatagram(dstIP,data,protocol):
     return True
 
 ###############################################
-# Posibles simbolos, que tipo dan y cuantos bytes ocupan por si en el examen piden cambiar algo de las cabeceras
+# Posibles simbolos, que tipo dan y cuantos bytes ocupan 
 ###############################################
 
 # b	signed char	1
@@ -359,3 +359,13 @@ def sendIPDatagram(dstIP,data,protocol):
 # d	double	8
 # ?	bool	1
 # s	char[] (cadena de bytes)	Número indicado
+
+###################################
+# Operaciones bitwise
+###################################
+#| (or lógico)
+#& (and lógico)
+#<< (desplazamiento a la izquierda)
+#>> (desplazamiento a la derecha)
+#^ (xor lógico)
+#~ (Complemento a 1)
